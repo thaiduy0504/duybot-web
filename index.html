@@ -1,0 +1,425 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Duybot — Hỏi đáp tin tức</title>
+<meta name="description" content="Hỏi đáp tin tức tiếng Việt, trả lời dựa trên bài báo thật.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;800&family=Lora:ital,wght@0,400;0,500;1,400&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#171526;
+    --ink-soft:#413E58;
+    --muted:#6E6A85;
+    --paper:#F2F1F6;
+    --panel:#FFFFFF;
+    --line:#DEDCE7;
+    --accent:#3D2FD6;
+    --accent-wash:#EDEBFC;
+    --signal:#A8811B;
+    --signal-wash:#F7F0DA;
+    --danger:#A32F3B;
+    --r:14px;
+    --shadow:0 1px 2px rgba(23,21,38,.06), 0 8px 24px -16px rgba(23,21,38,.28);
+  }
+
+  *{box-sizing:border-box}
+  html,body{height:100%}
+  body{
+    margin:0;
+    background:var(--paper);
+    color:var(--ink);
+    font-family:"Be Vietnam Pro",system-ui,sans-serif;
+    font-size:16px;
+    line-height:1.55;
+    -webkit-font-smoothing:antialiased;
+  }
+
+  .shell{
+    max-width:760px;
+    margin:0 auto;
+    min-height:100%;
+    display:flex;
+    flex-direction:column;
+    padding:0 20px;
+  }
+
+  /* ---------- header ---------- */
+  header{
+    position:sticky;top:0;z-index:10;
+    background:linear-gradient(var(--paper) 72%, rgba(242,241,246,0));
+    padding:22px 0 16px;
+    display:flex;align-items:baseline;gap:14px;flex-wrap:wrap;
+  }
+  .wordmark{
+    font-weight:800;
+    font-size:23px;
+    letter-spacing:-.035em;
+    margin:0;
+  }
+  .wordmark span{color:var(--accent)}
+  .tagline{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:11.5px;
+    letter-spacing:.09em;
+    text-transform:uppercase;
+    color:var(--muted);
+  }
+  .freshness{
+    margin-left:auto;
+    display:inline-flex;align-items:center;gap:7px;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:11.5px;
+    color:var(--ink-soft);
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:999px;
+    padding:5px 11px 5px 9px;
+  }
+  .pulse{
+    width:7px;height:7px;border-radius:50%;
+    background:var(--signal);
+    box-shadow:0 0 0 0 rgba(168,129,27,.5);
+    animation:pulse 2.6s ease-out infinite;
+  }
+  @keyframes pulse{
+    0%{box-shadow:0 0 0 0 rgba(168,129,27,.45)}
+    70%{box-shadow:0 0 0 7px rgba(168,129,27,0)}
+    100%{box-shadow:0 0 0 0 rgba(168,129,27,0)}
+  }
+
+  /* ---------- thread ---------- */
+  main{flex:1;padding-bottom:14px}
+
+  .intro{padding:34px 0 26px;max-width:560px}
+  .intro h2{
+    font-family:"Lora",Georgia,serif;
+    font-weight:500;
+    font-size:29px;
+    line-height:1.28;
+    letter-spacing:-.015em;
+    margin:0 0 12px;
+  }
+  .intro p{margin:0;color:var(--ink-soft);font-size:15px}
+
+  .starters{display:flex;flex-direction:column;gap:8px;margin-top:26px}
+  .starter{
+    text-align:left;
+    font:inherit;font-size:14.5px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    padding:12px 15px;
+    color:var(--ink-soft);
+    cursor:pointer;
+    transition:border-color .16s, transform .16s, color .16s;
+  }
+  .starter:hover{border-color:var(--accent);color:var(--ink);transform:translateX(3px)}
+
+  .msg{margin:0 0 22px;animation:rise .34s cubic-bezier(.22,.9,.3,1) both}
+  @keyframes rise{from{opacity:0;transform:translateY(9px)}to{opacity:1;transform:none}}
+
+  .msg.me{display:flex;justify-content:flex-end}
+  .msg.me .bubble{
+    background:var(--accent);
+    color:#fff;
+    padding:11px 16px;
+    border-radius:var(--r) var(--r) 4px var(--r);
+    max-width:82%;
+    font-size:15.5px;
+  }
+
+  .msg.bot .who{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:11px;letter-spacing:.1em;text-transform:uppercase;
+    color:var(--muted);
+    margin-bottom:7px;
+    display:flex;align-items:center;gap:8px;
+  }
+  .badge{
+    font-size:10px;letter-spacing:.06em;
+    padding:2px 7px;border-radius:999px;
+    background:var(--signal-wash);color:var(--signal);
+    border:1px solid rgba(168,129,27,.28);
+    text-transform:none;
+  }
+  .answer{
+    font-family:"Lora",Georgia,serif;
+    font-size:16.5px;line-height:1.72;
+    white-space:pre-wrap;
+    word-wrap:break-word;
+  }
+  .answer.err{color:var(--danger);font-family:"Be Vietnam Pro",sans-serif;font-size:15px}
+
+  /* signature: source strip */
+  .sources{
+    margin-top:16px;padding-top:13px;
+    border-top:1px solid var(--line);
+  }
+  .sources-label{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:10.5px;letter-spacing:.11em;text-transform:uppercase;
+    color:var(--muted);margin-bottom:9px;
+  }
+  .chips{display:flex;flex-wrap:wrap;gap:7px}
+  .chip{
+    display:inline-flex;flex-direction:column;gap:4px;
+    max-width:270px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:9px;
+    padding:7px 11px;
+    font-size:12.5px;color:var(--ink-soft);
+    text-decoration:none;
+    transition:border-color .16s;
+  }
+  a.chip:hover{border-color:var(--accent)}
+  .chip b{
+    font-weight:500;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    display:block;
+  }
+  .chip small{
+    font-family:"IBM Plex Mono",monospace;
+    font-size:10px;color:var(--muted);
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;
+    display:block;
+  }
+
+  .thinking{display:flex;gap:5px;align-items:center;height:26px}
+  .thinking i{
+    width:6px;height:6px;border-radius:50%;background:var(--muted);
+    animation:blink 1.3s ease-in-out infinite;
+  }
+  .thinking i:nth-child(2){animation-delay:.18s}
+  .thinking i:nth-child(3){animation-delay:.36s}
+  @keyframes blink{0%,80%,100%{opacity:.22}40%{opacity:1}}
+
+  /* ---------- composer ---------- */
+  .composer{
+    position:sticky;bottom:0;
+    background:linear-gradient(rgba(242,241,246,0), var(--paper) 26%);
+    padding:14px 0 18px;
+  }
+  .field{
+    display:flex;align-items:flex-end;gap:10px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:var(--r);
+    padding:9px 9px 9px 15px;
+    box-shadow:var(--shadow);
+    transition:border-color .16s;
+  }
+  .field:focus-within{border-color:var(--accent)}
+  textarea{
+    flex:1;border:0;outline:0;resize:none;
+    font:inherit;font-size:15.5px;line-height:1.5;
+    background:transparent;color:var(--ink);
+    max-height:150px;padding:5px 0;
+  }
+  textarea::placeholder{color:var(--muted)}
+  .send{
+    flex:none;width:36px;height:36px;border:0;border-radius:9px;
+    background:var(--accent);color:#fff;cursor:pointer;
+    display:grid;place-items:center;
+    transition:opacity .16s, transform .16s;
+  }
+  .send:disabled{opacity:.32;cursor:not-allowed}
+  .send:not(:disabled):hover{transform:translateY(-1px)}
+  .foot{
+    margin-top:9px;
+    font-family:"IBM Plex Mono",monospace;
+    font-size:10.5px;color:var(--muted);
+    display:flex;justify-content:space-between;gap:12px;
+  }
+  .foot a{color:var(--muted)}
+
+  :focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+  @media (max-width:560px){
+    .shell{padding:0 15px}
+    .intro h2{font-size:24px}
+    .freshness{margin-left:0;width:100%;justify-content:flex-start}
+    .answer{font-size:16px}
+  }
+  @media (prefers-reduced-motion:reduce){
+    *{animation:none!important;transition:none!important}
+  }
+</style>
+</head>
+<body>
+<div class="shell">
+
+  <header>
+    <h1 class="wordmark">duy<span>bot</span></h1>
+    <span class="tagline">Hỏi đáp tin tức</span>
+    <span class="freshness"><span class="pulse"></span><span id="fresh">đang đọc báo</span></span>
+  </header>
+
+  <main id="thread">
+    <section class="intro" id="intro">
+      <h2>Hỏi một câu về tin tức. Nhận câu trả lời kèm nguồn.</h2>
+      <p>Duybot đọc hàng chục báo tiếng Việt mỗi ngày và chỉ trả lời dựa trên những bài đã đọc được. Không có tin, bot sẽ nói thẳng là chưa có.</p>
+      <div class="starters">
+        <button class="starter">Giá vàng hôm nay biến động ra sao?</button>
+        <button class="starter">Có tin gì mới về giáo dục tuần này?</button>
+        <button class="starter">Tóm tắt tình hình kinh tế trong nước gần đây</button>
+      </div>
+    </section>
+  </main>
+
+  <div class="composer">
+    <div class="field">
+      <textarea id="box" rows="1" placeholder="Hỏi về tin tức…" autofocus></textarea>
+      <button class="send" id="send" disabled aria-label="Gửi câu hỏi">
+        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg>
+      </button>
+    </div>
+    <div class="foot">
+      <span>Enter để gửi · Shift+Enter xuống dòng</span>
+      <a href="https://github.com/thaiduy0504/ThaiDuy-Bot" target="_blank" rel="noopener">Mã nguồn</a>
+    </div>
+  </div>
+
+</div>
+
+<script>
+const API = '/api/chat';
+
+const thread = document.getElementById('thread');
+const intro  = document.getElementById('intro');
+const box    = document.getElementById('box');
+const send   = document.getElementById('send');
+const fresh  = document.getElementById('fresh');
+
+let busy = false;
+
+// phiên trò chuyện, giữ lại giữa các lần mở trang
+let sid = localStorage.getItem('duybot_sid');
+if (!sid) {
+  sid = 'w-' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36);
+  localStorage.setItem('duybot_sid', sid);
+}
+
+const esc = s => String(s).replace(/[&<>"']/g, c =>
+  ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+function hostOf(u){
+  try { return new URL(u).hostname.replace(/^www\./,''); }
+  catch { return u || ''; }
+}
+
+function scroll(){
+  requestAnimationFrame(() =>
+    window.scrollTo({ top: document.body.scrollHeight, behavior: 'smooth' }));
+}
+
+function addMe(text){
+  intro && intro.remove();
+  const el = document.createElement('div');
+  el.className = 'msg me';
+  el.innerHTML = '<div class="bubble">' + esc(text) + '</div>';
+  thread.appendChild(el);
+  scroll();
+}
+
+function addPending(){
+  const el = document.createElement('div');
+  el.className = 'msg bot';
+  el.innerHTML =
+    '<div class="who">duybot</div>' +
+    '<div class="thinking"><i></i><i></i><i></i></div>';
+  thread.appendChild(el);
+  scroll();
+  return el;
+}
+
+function fill(el, data){
+  const cached = data.cache_hit ? '<span class="badge">trả lời sẵn</span>' : '';
+  let html =
+    '<div class="who">duybot' + cached + '</div>' +
+    '<div class="answer">' + esc(data.answer) + '</div>';
+
+  const list = (data.sources || []).filter(s => s && (s.title || s.source));
+  if (list.length){
+    const chips = list.map(s => {
+      const title = esc(s.title || hostOf(s.source) || 'Bài báo');
+      const host  = esc(hostOf(s.source));
+      const inner = '<b>' + title + '</b>' + (host ? '<small>' + host + '</small>' : '');
+      return /^https?:\/\//.test(s.source || '')
+        ? '<a class="chip" href="' + esc(s.source) + '" target="_blank" rel="noopener">' + inner + '</a>'
+        : '<span class="chip">' + inner + '</span>';
+    }).join('');
+    html += '<div class="sources"><div class="sources-label">Dựa trên ' +
+            list.length + ' bài báo</div><div class="chips">' + chips + '</div></div>';
+  }
+  el.innerHTML = html;
+  scroll();
+}
+
+function fillError(el, msg){
+  el.innerHTML =
+    '<div class="who">duybot</div>' +
+    '<div class="answer err">' + esc(msg) + '</div>';
+  scroll();
+}
+
+async function ask(text){
+  if (busy || !text.trim()) return;
+  busy = true;
+  send.disabled = true;
+  box.value = '';
+  box.style.height = 'auto';
+
+  addMe(text);
+  const pending = addPending();
+
+  try {
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 90000);
+
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ query: text, session_id: sid }),
+      signal: ctrl.signal
+    });
+    clearTimeout(timer);
+
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    const data = await res.json();
+    if (!data || !data.answer) throw new Error('empty');
+    fill(pending, data);
+  } catch (e) {
+    fillError(pending, e.name === 'AbortError'
+      ? 'Câu hỏi mất quá nhiều thời gian. Thử hỏi ngắn gọn hơn.'
+      : 'Không gọi được máy chủ. Kiểm tra kết nối rồi thử lại.');
+  } finally {
+    busy = false;
+    send.disabled = box.value.trim() === '';
+    box.focus();
+  }
+}
+
+box.addEventListener('input', () => {
+  send.disabled = busy || box.value.trim() === '';
+  box.style.height = 'auto';
+  box.style.height = Math.min(box.scrollHeight, 150) + 'px';
+});
+
+box.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && !e.shiftKey){ e.preventDefault(); ask(box.value); }
+});
+
+send.addEventListener('click', () => ask(box.value));
+
+document.querySelectorAll('.starter').forEach(b =>
+  b.addEventListener('click', () => ask(b.textContent)));
+
+// nhãn độ tươi dữ liệu — thay bằng số thật khi có endpoint /api/status
+fresh.textContent = 'đang theo dõi tin trong ngày';
+</script>
+</body>
+</html>
